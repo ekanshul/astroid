@@ -97,3 +97,37 @@ class TestSpecialAlias:
         # Should not raise IndexError
         module = builder.parse(code)
         assert isinstance(module, nodes.Module)
+
+
+def test_typing_generic_classes_keep_their_members() -> None:
+    """Subscripting a generic class of ``typing`` keeps the real class.
+
+    Regression test for pylint-dev/pylint#10042.
+    """
+    io_cls, subclass, instance_attr, supports_abs = builder.extract_node("""
+    import typing
+
+    class Z(typing.IO[typing.AnyStr]):
+        pass
+
+    typing.IO[str]  #@
+    Z[str]  #@
+    Z().readline  #@
+    typing.SupportsAbs[int]  #@
+    """)
+    inferred = next(io_cls.infer())
+    assert isinstance(inferred, nodes.ClassDef)
+    assert inferred.qname() == "typing.IO"
+
+    inferred = next(subclass.infer())
+    assert isinstance(inferred, nodes.ClassDef)
+    assert inferred.name == "Z"
+    assert inferred.callable()
+
+    inferred = next(instance_attr.infer())
+    assert isinstance(inferred, bases.BoundMethod)
+    assert inferred.name == "readline"
+
+    inferred = next(supports_abs.infer())
+    assert isinstance(inferred, nodes.ClassDef)
+    assert inferred.qname() == "typing.SupportsAbs"

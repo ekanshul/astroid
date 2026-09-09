@@ -194,8 +194,40 @@ def infer_typing_attr(
         node._explicit_inference = lambda node, context: iter([value])
         return iter([value])
 
+    if isinstance(value, nodes.ClassDef) and _is_generic_typing_class(value):
+        # typing.IO, typing.SupportsAbs, typing.Protocol, ... are regular
+        # generic classes, subscriptable through Generic.__class_getitem__.
+        # Keep the real class rather than substituting the template below, so
+        # that its members are known and a subclass of ``typing.IO[AnyStr]``
+        # can be subscripted (and then called) in turn.
+        func_to_add = _extract_single_node(CLASS_GETITEM_TEMPLATE)
+        value.locals["__class_getitem__"] = [func_to_add]
+        node._explicit_inference = lambda node, context: iter([value])
+        return iter([value])
+
     node = extract_node(TYPING_TYPE_TEMPLATE.format(value.qname().split(".")[-1]))
     return node.infer(context=ctx)
+
+
+def _is_generic_typing_class(node: nodes.ClassDef) -> bool:
+    """Whether the class is defined in ``typing`` with a ``Generic`` or
+    ``Protocol`` base, like ``class IO(Generic[AnyStr])``.
+
+    This is checked on the bases themselves: on Python 3.12+ ``Generic`` is
+    imported into ``typing`` from the C ``_typing`` module, so the ancestors
+    of these classes cannot be inferred.
+    """
+    for base in node.bases:
+        if isinstance(base, nodes.Subscript):
+            base = base.value
+        match base:
+            case nodes.Name(name="Generic" | "Protocol"):
+                return True
+            case nodes.Attribute(attrname="Generic" | "Protocol"):
+                return True
+            case _:
+                continue
+    return False
 
 
 def _looks_like_generic_class_pep695(node: nodes.ClassDef) -> bool:

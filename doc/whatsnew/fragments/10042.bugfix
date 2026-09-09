@@ -1,0 +1,7 @@
+Subscripting one of the generic classes of the ``typing`` module, such as
+``typing.IO[str]`` or ``typing.SupportsAbs[int]``, now infers to that class
+instead of an empty stand-in, so its members are known and a subclass of
+``typing.IO[AnyStr]`` can itself be subscripted and then called (pylint reported
+``not-callable`` for ``Z[str]()``).
+
+Closes pylint-dev/pylint#10042
