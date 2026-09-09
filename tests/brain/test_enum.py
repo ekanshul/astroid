@@ -447,6 +447,34 @@ class EnumBrainTest(unittest.TestCase):
         self.assertIsInstance(inferred[0], nodes.Const)
         self.assertEqual(inferred[0].value, 1)
 
+    def test_reserved_and_private_names_are_not_members(self) -> None:
+        """Originally reported in https://github.com/pylint-dev/astroid/issues/1730.
+
+        ``_sunder_``, ``__dunder__`` and private names are not enum members.
+        """
+        enum_class, dunder = builder.extract_node("""
+        from enum import Enum
+        class MyEnum(Enum): #@
+            REGULAR_MEMBER = 1
+            _PROTECTED_MEMBER = 2
+            __PRIVATE_MEMBER = 3
+            TRAILING_US_MEMBER_ = 5
+            __DUNDER_MEMBER__ = 4
+            _sunder_ = 6
+            __members__ = {"custom": "dict"}
+
+        MyEnum.__DUNDER_MEMBER__ #@
+        """)
+        members = next(enum_class.igetattr("__members__"))
+        assert sorted(item[1].name for item in members.items) == [
+            "REGULAR_MEMBER",
+            "TRAILING_US_MEMBER_",
+            "_PROTECTED_MEMBER",
+        ]
+        inferred = next(dunder.infer())
+        assert isinstance(inferred, nodes.Const)
+        assert inferred.value == 4
+
     def test_members_member_ignored(self) -> None:
         ast_node = builder.extract_node("""
         from enum import Enum

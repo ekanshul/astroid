@@ -1,0 +1,6 @@
+``_sunder_``, ``__dunder__`` and private (``__x``) names assigned in an enum body
+are no longer turned into enum members and no longer appear in ``__members__``,
+matching the runtime, where ``enum`` reserves the first two and has not converted
+private names into members since Python 3.11.
+
+Closes #1730

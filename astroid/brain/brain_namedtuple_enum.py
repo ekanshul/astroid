@@ -417,6 +417,31 @@ INT_FLAG_ADDITION_METHODS = """
 """
 
 
+def _is_enum_member_name(name: str) -> bool:
+    """Whether an attribute of that name assigned in an enum body is a member.
+
+    ``_sunder_`` and ``__dunder__`` names are reserved by ``enum``, and private
+    names (``__x``, mangled by the compiler) are not turned into members either
+    since Python 3.11. This mirrors ``enum._is_sunder``, ``enum._is_dunder``
+    and ``enum._is_private``.
+    """
+    if (
+        len(name) > 4
+        and name[:2] == name[-2:] == "__"
+        and name[2] != "_"
+        and name[-3] != "_"
+    ):
+        return False
+    if (
+        len(name) > 2
+        and name[0] == name[-1] == "_"
+        and name[1] != "_"
+        and name[-2] != "_"
+    ):
+        return False
+    return not (name.startswith("__") and not name.endswith("__"))
+
+
 def infer_enum_class(node: nodes.ClassDef) -> nodes.ClassDef:
     """Specific inference for enums."""
     try:
@@ -432,10 +457,9 @@ def infer_enum_class(node: nodes.ClassDef) -> nodes.ClassDef:
         dunder_members = {}
         target_names = set()
         for local, values in node.locals.items():
-            if (
-                any(not isinstance(value, nodes.AssignName) for value in values)
-                or local == "_ignore_"
-            ):
+            if any(
+                not isinstance(value, nodes.AssignName) for value in values
+            ) or not _is_enum_member_name(local):
                 continue
 
             stmt = values[0].statement()
