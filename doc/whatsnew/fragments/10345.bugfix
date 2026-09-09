@@ -1,0 +1,5 @@
+Fix a ``TypeError`` ("'UninferableBase' object is not iterable") in the property
+detection of an attribute lookup when the method found is a proxy of an
+uninferable object, which crashed pylint.
+
+Closes pylint-dev/pylint#10345

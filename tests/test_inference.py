@@ -36,6 +36,7 @@ from astroid.bases import (
     UnboundMethod,
     UnionType,
     _infer_stmts,
+    _is_property,
 )
 from astroid.builder import AstroidBuilder, _extract_single_node, extract_node, parse
 from astroid.const import IS_PYPY, PY312_PLUS, PY314_PLUS, PY315_PLUS
@@ -5390,6 +5391,15 @@ def test_fstring_oversized_width_uninferable(code: str) -> None:
     """A huge width/precision must not materialize a multi-gigabyte string."""
     node = extract_node(code)
     assert list(node.infer()) == [util.Uninferable]
+
+
+def test_is_property_on_a_proxy_of_uninferable() -> None:
+    """Every attribute of an uninferable object is uninferable, including the
+    ``decoratornames()`` a proxy delegates to it.
+
+    Regression test for pylint-dev/pylint#10345.
+    """
+    assert _is_property(UnboundMethod(Uninferable)) is False
 
 
 def test_augassign_recursion() -> None:

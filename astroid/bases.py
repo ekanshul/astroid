@@ -71,6 +71,10 @@ def _is_property(
     meth: nodes.FunctionDef | UnboundMethod, context: InferenceContext | None = None
 ) -> bool:
     decoratornames = meth.decoratornames(context=context)
+    if isinstance(decoratornames, UninferableBase):
+        # ``meth`` proxies an uninferable object, whose every attribute
+        # (``decoratornames`` included) is itself uninferable.
+        return False
     if PROPERTIES.intersection(decoratornames):
         return True
     stripped = {
