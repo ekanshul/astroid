@@ -1,0 +1,5 @@
+Skip annotated assignments whose target is not a plain name when inferring a
+``typing.NamedTuple`` subclass. ``a.b: str`` is an ``AssignAttr``, which has no
+``name``, so the previous field collection crashed with ``AttributeError``.
+
+Closes #3257

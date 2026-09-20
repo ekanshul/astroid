@@ -525,6 +525,22 @@ class TypingBrain(unittest.TestCase):
         for name, value in (("apple", "red"), ("banana", "yellow")):
             self.assertEqual(next(inferred.getattr(name)[0].infer()).value, value)
 
+    def test_namedtuple_class_form_annotated_attribute(self):
+        """An annotated assignment target is not always a plain name.
+
+        Regression test for https://github.com/pylint-dev/astroid/issues/3257
+        """
+        call = builder.extract_node("""
+        from typing import NamedTuple
+
+        class C(NamedTuple):
+            a.b: str
+
+        C()  #@
+        """)
+        # Inference must not raise AttributeError on AssignAttr targets.
+        self.assertIsInstance(next(call.infer()), astroid.Instance)
+
     def test_tuple_type(self):
         node = builder.extract_node("""
         from typing import Tuple
